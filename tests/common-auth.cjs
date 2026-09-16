@@ -183,7 +183,8 @@ async function run() {
     await menu.locator('#menuPanel').waitFor({ state: 'visible' });
     assert.equal(await menu.locator('[data-app="black_garlic"]').count(), 1);
     assert.ok((await menu.locator('[data-app="black_garlic"]').getAttribute('href')).startsWith(appUrl));
-    assert.equal(await menu.locator('[data-app="rice_shipping"]').evaluate(card => card.nextElementSibling), null);
+    assert.equal(await menu.locator('[data-app="black_garlic_shipping"]').isVisible(), false);
+    assert.equal(await menu.locator('[data-app="rice_shipping"]').evaluate(card => card.nextElementSibling?.dataset.app), 'black_garlic_shipping');
     for (const width of [320, 390, 943, 1280]) {
       await menu.setViewportSize({ width, height: 844 });
       assert.ok(await menu.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -788,12 +789,15 @@ async function run() {
     results.numberInputsStepOneDecimalRegistrationAndNegativeValidation = await require('./number-step.cjs')(browser, scenario, unlocked);
 
     for (const role of ['operator', 'viewer']) {
-      const test = await scenario(browser, { role });
+      const test = await scenario(browser, { role, menuPermissions: { black_garlic_shipping: role } });
       await test.page.goto(menuUrl);
       await test.page.locator('#menuPanel').waitFor({ state: 'visible' });
       assert.equal(await test.page.locator('[data-app="black_garlic"]').count(), 1);
       assert.equal(await test.page.locator('[data-app="black_garlic"]').isVisible(), true);
       assert.ok((await test.page.locator('[data-app="black_garlic"]').getAttribute('href')).startsWith(appUrl));
+      assert.equal(await test.page.locator('[data-app="black_garlic_shipping"]').isVisible(), true);
+      assert.equal(await test.page.locator('[data-app="black_garlic_shipping"]').isDisabled(), true);
+      assert.match(await test.page.locator('[data-app="black_garlic_shipping"]').innerText(), /黒にんにく出荷管理[\s\S]*アプリ準備中/);
       assert.equal(await test.page.locator('#noApps').isVisible(), false);
       assert.deepEqual(test.backend.errors, []);
       results['githubMenuFor' + role] = true;
