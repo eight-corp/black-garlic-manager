@@ -184,7 +184,8 @@ async function run() {
     assert.equal(await menu.locator('[data-app="black_garlic"]').count(), 1);
     assert.ok((await menu.locator('[data-app="black_garlic"]').getAttribute('href')).startsWith(appUrl));
     assert.equal(await menu.locator('[data-app="black_garlic_shipping"]').isVisible(), false);
-    assert.equal(await menu.locator('[data-app="rice_shipping"]').evaluate(card => card.nextElementSibling?.dataset.app), 'black_garlic_shipping');
+    assert.equal(await menu.locator('.card.rice').evaluate(card => card.nextElementSibling?.dataset.app), 'black_garlic_shipping');
+    assert.equal(await menu.locator('.card.statement').isVisible(), false);
     for (const width of [320, 390, 943, 1280]) {
       await menu.setViewportSize({ width, height: 844 });
       assert.ok(await menu.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -801,6 +802,16 @@ async function run() {
       assert.equal(await test.page.locator('#noApps').isVisible(), false);
       assert.deepEqual(test.backend.errors, []);
       results['githubMenuFor' + role] = true;
+      await test.context.close();
+    }
+
+    for (const role of ['operator', 'viewer']) {
+      const test = await scenario(browser, { role, menuPermissions: { rice_shipping: role } });
+      await test.page.goto(menuUrl);
+      await test.page.locator('#menuPanel').waitFor({ state: 'visible' });
+      assert.equal(await test.page.locator('.card.statement').isVisible(), role === 'operator');
+      if (role === 'operator') assert.match(await test.page.locator('.card.statement').getAttribute('href'), /view=statement-reader/);
+      results['purchaseStatementMenuFor' + role] = true;
       await test.context.close();
     }
 
