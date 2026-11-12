@@ -293,7 +293,7 @@ async function run() {
           if (color) assert.equal(await cells.nth(1).evaluate(cell => getComputedStyle(cell).color), color);
           assert.equal(await cells.last().evaluate(cell => getComputedStyle(cell).backgroundColor), 'rgb(255, 244, 209)');
           const nextDay = app.locator('#' + view + 'Summary [data-summary-date="2026-09-12"] td');
-          assert.deepEqual((await nextDay.allTextContents()).slice(1), metric === 'inventory' ? ['8', '8'] : ['0', '0']);
+          assert.deepEqual((await nextDay.allTextContents()).slice(1), metric === 'inventory' && view === 'monthly' ? ['8', '8'] : ['0', '0']);
         }
         if (view === 'weekly') {
           await assertTwoWeeklyTables(app, '2026-09-07');
@@ -489,7 +489,7 @@ async function run() {
       for (const metric of ['out', 'in', 'empty', 'inventory']) {
         await chooseSummaryMetric(rooms.page, metric);
         const carried = await rooms.page.locator('#' + view + 'Summary [data-summary-date="2026-09-12"] td').allTextContents();
-        assert.deepEqual(carried.slice(1), metric === 'inventory' ? ['5', '5'] : ['0', '0']);
+        assert.deepEqual(carried.slice(1), metric === 'inventory' && view === 'monthly' ? ['5', '5'] : ['0', '0']);
       }
       for (const width of [320, 390, 943]) {
         await rooms.page.setViewportSize({ width, height: 844 });

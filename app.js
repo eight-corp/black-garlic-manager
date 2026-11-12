@@ -826,7 +826,7 @@
     fitResponsiveTables($("summaryPanel"));
   }
 
-  function roomSummaryMatrix(days, { blankFuture = false } = {}) {
+  function roomSummaryMatrix(days, { blankFuture = false, recordedInventoryOnly = false } = {}) {
     const typeId = $("summaryType").value;
     const roomId = $("summaryRoom").value;
     const metricKey = document.querySelector("input[name='summaryMetric']:checked").value;
@@ -838,7 +838,7 @@
     const rows = days.map(day => {
       const ymd = dateToStr(day);
       const future = blankFuture && ymd > today;
-      const values = rooms.map(room => future ? 0 : metricKey === "inventory"
+      const values = rooms.map(room => future ? 0 : metricKey === "inventory" && !recordedInventoryOnly
         ? inventoryAsOf(ymd, typeId, room.id)
         : sum(filterEntries(ymd, ymd, typeId, room.id), metric.field));
       const cells = values.map(value => `<td class="num-cell ${metric.className}">${future ? "" : esc(num(value))}</td>`);
@@ -866,7 +866,7 @@
 
   function renderWeeklySummary() {
     $("weeklySummary").innerHTML = summaryWeeks().map(({ monday, sunday }) => {
-      const matrix = roomSummaryMatrix(dateRange(monday, sunday), { blankFuture: true });
+      const matrix = roomSummaryMatrix(dateRange(monday, sunday), { blankFuture: true, recordedInventoryOnly: true });
       return `
         <h2 class="print-title room-summary-title">
           <span>週毎集計（${esc(matrix.label)}）</span>
