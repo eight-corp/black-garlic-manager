@@ -791,7 +791,7 @@
         <td class="text-left">${esc(storageTypeName(row.storage_type_id))}</td>
         <td>${num(row.columns16, 0)}</td>
         <td>${num(row.pieces, 0)}</td>
-        <td class="text-left">${esc(row.note || "")}</td>
+        <td class="text-left note-cell">${esc(row.note || "")}</td>
         <td class="action-cell"><button type="button" class="danger icon-btn row-delete-btn" data-storage-delete="${esc(row.id)}" title="削除" ${can("operator") ? "" : "disabled"}><i data-lucide="trash-2"></i></button></td>
       </tr>
     `).join("");

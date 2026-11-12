@@ -629,6 +629,12 @@ body.summary-storage-active #summaryMetricControls {
   text-align: center;
 }
 
+td.note-cell,
+.responsive-fit-table td.note-cell {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .row-delete-btn {
   width: 32px;
   min-width: 32px;
