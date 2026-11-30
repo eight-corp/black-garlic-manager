@@ -16,6 +16,7 @@ module.exports = async function(browser, scenario, unlocked) {
     assert.ok(inputs.length >= 12);
     assert.ok(inputs.every(input => input.step === '1' && input.up === '3' && input.down === '2'));
     await page.locator('[data-tab="main"]').click();
+    await page.locator('#mainWorker').selectOption('tester');
     await page.locator('#mainOut').fill('-1'); await page.locator('#mainSubmitBtn').click();
     await page.waitForFunction(() => !document.querySelector('#mainSubmitBtn').disabled);
     assert.equal(backend.writes.length, 0);

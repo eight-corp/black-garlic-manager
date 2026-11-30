@@ -31,14 +31,15 @@ begin
       raise exception 'Common login and application permission are required.' using errcode = '42501';
     end if;
     if TG_TABLE_NAME in ('black_garlic_entries', 'black_garlic_storage_entries')
-       and TG_OP in ('INSERT', 'UPDATE')
-       and (to_jsonb(new)->>'worker_id') is distinct from business_private.actor() then
-      -- Inventory recalculation preserves the original registration worker.
-      if TG_OP <> 'UPDATE' or TG_TABLE_NAME <> 'black_garlic_entries' then
-        raise exception 'Registration worker must match the common login.' using errcode = '42501';
-      elsif (to_jsonb(new) - 'inventory_qty' - 'updated_at') is distinct from
-            (to_jsonb(old) - 'inventory_qty' - 'updated_at') then
-        raise exception 'Registration worker must match the common login.' using errcode = '42501';
+       and TG_OP in ('INSERT', 'UPDATE') then
+      -- Preserve an existing assignment even if that worker can no longer log in.
+      if TG_OP = 'INSERT' or new.worker_id is distinct from old.worker_id then
+        if not exists (
+          select 1 from jsonb_array_elements(public.business_login_users('black_garlic')) candidate
+          where candidate->>'workerId' = new.worker_id
+        ) then
+          raise exception 'この作業者は現在選択できません。一覧を更新して選び直してください。' using errcode = '42501';
+        end if;
       end if;
     end if;
   end if;

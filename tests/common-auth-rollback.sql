@@ -52,9 +52,13 @@ begin
 
   update business_private.permissions set role = 'operator' where worker_id = v_actor and app_id = 'black_garlic';
   update public.black_garlic_entries set inventory_qty = inventory_qty where id = v_entry;
+  update public.black_garlic_entries set note = coalesce(note, '') || ' QA' where id = v_entry;
+  if (select worker_id from public.black_garlic_entries where id = v_entry) is distinct from v_author then
+    raise exception 'Editing an existing record changed its worker.';
+  end if;
   begin
-    update public.black_garlic_entries set note = coalesce(note, '') || ' QA' where id = v_entry;
-    raise exception 'Mismatched registration worker was unexpectedly allowed.';
+    update public.black_garlic_entries set worker_id = 'ineligible-test-' || gen_random_uuid() where id = v_entry;
+    raise exception 'Ineligible worker was unexpectedly allowed.';
   exception when insufficient_privilege then null;
   end;
   update public.black_garlic_storage_entries set worker_id = v_actor where id = v_storage;

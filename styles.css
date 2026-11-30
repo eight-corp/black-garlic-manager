@@ -388,6 +388,12 @@ body.summary-storage-active #summaryMetricControls {
   align-items: center;
 }
 
+.entry-actions { align-items: flex-end; }
+.entry-actions .entry-worker { flex: 0 1 180px; min-width: 140px; }
+@media (max-width: 420px) {
+  .entry-actions .entry-worker { flex: 1 1 100%; }
+}
+
 .tabs {
   position: fixed;
   left: 0;

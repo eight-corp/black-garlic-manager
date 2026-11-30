@@ -38,7 +38,6 @@
 
   const state = {
     client: null,
-    workerId: "",
     session: null,
     activeTab: "main",
     activeSummary: "weekly",
@@ -56,6 +55,7 @@
   function emptyData() {
     return {
       workers: [],
+      loginWorkers: [],
       rooms: [],
       types: [],
       storageTypes: [],
@@ -265,13 +265,11 @@
     const session = await window.BusinessAuth.session();
     if (!session?.workerId || !window.BusinessAuth.allows(session, APP_ID, "viewer")) {
       state.session = null;
-      state.workerId = "";
       document.body.classList.add("login-locked");
       window.location.replace(MENU_URL);
       throw new Error("業務管理メニューでログインしてください。");
     }
     state.session = session;
-    state.workerId = session.workerId;
     renderAccess();
     if (!can(minimum)) throw new Error("この操作を行う権限がありません。");
   }
@@ -292,7 +290,6 @@
   async function logout() {
     document.body.classList.add("login-locked");
     state.session = null;
-    state.workerId = "";
     try {
       await window.BusinessAuth.logout();
     } catch (error) {
@@ -316,6 +313,7 @@
   async function loadAll() {
     const [
       workers,
+      loginWorkers,
       rooms,
       types,
       storageTypes,
@@ -327,6 +325,7 @@
       settingsRows
     ] = await Promise.all([
       selectAll(TABLES.workers, query => query.order("display_order").order("worker_id")),
+      can("operator") ? window.BusinessAuth.users(APP_ID) : [],
       selectAll(TABLES.rooms, query => query.order("display_order").order("room_name")),
       selectAll(TABLES.types, query => query.order("display_order").order("type_name")),
       selectAll(TABLES.storageTypes, query => query.order("display_order").order("type_name")),
@@ -340,6 +339,7 @@
 
     state.data = {
       workers,
+      loginWorkers,
       rooms,
       types,
       storageTypes,
@@ -384,6 +384,8 @@
   }
 
   function fillAllSelects() {
+    fillWorkerSelect("mainWorker", state.data.entries.find(row => row.id === $("mainEntryId").value)?.worker_id);
+    fillWorkerSelect("storageWorker", state.data.storageEntries.find(row => row.id === $("storageEntryId").value)?.worker_id);
     fillSelect("mainType", activeRows(state.data.types), "id", "type_name");
     fillSelect("mainRoom", activeRows(state.data.rooms), "id", "room_name");
     fillSelect("mainHistoryType", activeRows(state.data.types), "id", "type_name", "全体");
@@ -404,6 +406,15 @@
     });
     fillSelect("predictionType", activeRows(state.data.types), "id", "type_name", "全体");
     fillSelect("predictionRoom", activeRows(state.data.rooms), "id", "room_name", "全体");
+  }
+
+  function fillWorkerSelect(id, storedWorker, selected = $(id).value) {
+    const candidates = [{ workerId: "", workerName: "選択してください" }, ...state.data.loginWorkers];
+    if (storedWorker && !candidates.some(row => row.workerId === storedWorker)) {
+      candidates.push({ workerId: storedWorker, workerName: workerName(storedWorker) + "（登録済み）" });
+    }
+    fillSelect(id, candidates, "workerId", "workerName");
+    $(id).value = candidates.some(row => row.workerId === selected) ? selected : "";
   }
 
   function fillSelect(id, rows, valueKey, labelKey, allLabel) {
@@ -532,7 +543,7 @@
       const payload = {
         recorded_at: new Date().toISOString(),
         entry_date: $("mainDate").value,
-        worker_id: state.workerId,
+        worker_id: $("mainWorker").value,
         room_id: $("mainRoom").value,
         type_id: $("mainType").value,
         harvest_lot_id: getDefaultLotId(),
@@ -544,7 +555,8 @@
         inventory_manual: $("mainInventory").value !== "",
         inventory_qty: $("mainInventory").value === "" ? 0 : clampNumber($("mainInventory").value)
       };
-      requireFields(payload, ["entry_date", "worker_id", "room_id", "type_id", "harvest_lot_id"]);
+      if (!payload.worker_id) throw new Error("作業者を選択してください。");
+      requireFields(payload, ["entry_date", "room_id", "type_id", "harvest_lot_id"]);
       const id = $("mainEntryId").value;
       if (id) {
         await assertOk(state.client.from(TABLES.entries).update(payload).eq("id", id));
@@ -603,6 +615,7 @@
 
   function clearMainForm() {
     $("mainEntryId").value = "";
+    fillWorkerSelect("mainWorker", null, "");
     $("mainTemperature").value = "";
     $("mainOut").value = "";
     $("mainIn").value = "";
@@ -627,6 +640,7 @@
     if (!can("operator")) return;
     if (!row) return;
     $("mainEntryId").value = row.id;
+    fillWorkerSelect("mainWorker", row.worker_id, row.worker_id);
     $("mainDate").value = row.entry_date;
     updateMainDateWeekday();
     $("mainType").value = row.type_id;
@@ -712,13 +726,14 @@
       const payload = {
         recorded_at: new Date().toISOString(),
         storage_date: $("storageDate").value,
-        worker_id: state.workerId,
+        worker_id: $("storageWorker").value,
         storage_type_id: $("storageType").value,
         columns16: Math.max(0, Math.floor(clampNumber($("storageColumns").value))),
         pieces: Math.max(0, Math.floor(clampNumber($("storagePieces").value))),
         note: $("storageNote").value.trim()
       };
-      requireFields(payload, ["storage_date", "worker_id", "storage_type_id"]);
+      if (!payload.worker_id) throw new Error("作業者を選択してください。");
+      requireFields(payload, ["storage_date", "storage_type_id"]);
       const id = $("storageEntryId").value;
       if (id) {
         await assertOk(state.client.from(TABLES.storageEntries).update(payload).eq("id", id));
@@ -750,6 +765,7 @@
 
   function clearStorageForm() {
     $("storageEntryId").value = "";
+    fillWorkerSelect("storageWorker", null, "");
     $("storageColumns").value = "";
     $("storagePieces").value = "";
     $("storageNote").value = "";
@@ -767,6 +783,7 @@
   function loadStorageRow(row) {
     if (!can("operator")) return;
     $("storageEntryId").value = row.id;
+    fillWorkerSelect("storageWorker", row.worker_id, row.worker_id);
     $("storageDate").value = row.storage_date;
     updateDateWeekday("storageDate", "storageDateWeekday");
     $("storageType").value = row.storage_type_id;
