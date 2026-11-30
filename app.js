@@ -409,12 +409,18 @@
   }
 
   function fillWorkerSelect(id, storedWorker, selected = $(id).value) {
-    const candidates = [{ workerId: "", workerName: "選択してください" }, ...state.data.loginWorkers];
+    const candidates = [
+      { workerId: "", workerName: "選択してください" },
+      ...state.data.loginWorkers.filter(row => row.workerId !== "admin")
+    ];
     if (storedWorker && !candidates.some(row => row.workerId === storedWorker)) {
       candidates.push({ workerId: storedWorker, workerName: workerName(storedWorker) + "（登録済み）" });
     }
     fillSelect(id, candidates, "workerId", "workerName");
-    $(id).value = candidates.some(row => row.workerId === selected) ? selected : "";
+    const field = $(id);
+    const administrator = Array.from(field.options).find(option => option.value === "admin");
+    if (administrator) administrator.disabled = true;
+    field.value = candidates.some(row => row.workerId === selected) ? selected : "";
   }
 
   function fillSelect(id, rows, valueKey, labelKey, allLabel) {
@@ -531,8 +537,16 @@
     renderPrediction();
   }
 
+  function requiredWorker(id) {
+    const field = $(id);
+    if (field.value.trim()) return field.value;
+    field.focus();
+    throw new Error("作業者を選択してください。");
+  }
+
   async function saveMainEntry() {
     await withBusy($("mainForm").querySelector("button[type='submit']"), async () => {
+      const workerId = requiredWorker("mainWorker");
       await requireSession("operator");
       // Allow decimal entry independently of the native spinner's integer step.
       for (const input of $("mainForm").querySelectorAll('input[type="number"]')) {
@@ -543,7 +557,7 @@
       const payload = {
         recorded_at: new Date().toISOString(),
         entry_date: $("mainDate").value,
-        worker_id: $("mainWorker").value,
+        worker_id: workerId,
         room_id: $("mainRoom").value,
         type_id: $("mainType").value,
         harvest_lot_id: getDefaultLotId(),
@@ -555,7 +569,6 @@
         inventory_manual: $("mainInventory").value !== "",
         inventory_qty: $("mainInventory").value === "" ? 0 : clampNumber($("mainInventory").value)
       };
-      if (!payload.worker_id) throw new Error("作業者を選択してください。");
       requireFields(payload, ["entry_date", "room_id", "type_id", "harvest_lot_id"]);
       const id = $("mainEntryId").value;
       if (id) {
@@ -722,17 +735,17 @@
 
   async function saveStorageEntry() {
     await withBusy($("storageForm").querySelector("button[type='submit']"), async () => {
+      const workerId = requiredWorker("storageWorker");
       await requireSession("operator");
       const payload = {
         recorded_at: new Date().toISOString(),
         storage_date: $("storageDate").value,
-        worker_id: $("storageWorker").value,
+        worker_id: workerId,
         storage_type_id: $("storageType").value,
         columns16: Math.max(0, Math.floor(clampNumber($("storageColumns").value))),
         pieces: Math.max(0, Math.floor(clampNumber($("storagePieces").value))),
         note: $("storageNote").value.trim()
       };
-      if (!payload.worker_id) throw new Error("作業者を選択してください。");
       requireFields(payload, ["storage_date", "storage_type_id"]);
       const id = $("storageEntryId").value;
       if (id) {

@@ -11,6 +11,7 @@ Google Apps Script版の機能を、GitHub Pagesで配信できる静的HTMLとS
 - `supabase/schema.sql` - テーブル、初期データ、RLS、権限
 - `supabase/rpc.sql` - 在庫再計算、在庫監査などの補助RPC
 - `supabase/common-auth.sql` - 共通ログインの書き込み権限チェック
+- `supabase/entry-registrants.sql` - 出庫・入庫と保管庫の登録者を作業者と別に保存
 
 ## 初期設定
 
@@ -35,12 +36,15 @@ window.APP_CONFIG = {
 - 「メニュー」はログインを維持して戻り、「ログアウト」は共通セッションを破棄して戻ります。
 - 閲覧者は履歴・集計・予測の閲覧、作業者は登録・編集・削除と予測設定、管理者はさらにマスタ編集を行えます。
 - 共通認証を導入したSupabaseで、対応画面の公開後に `supabase/common-auth.sql` を実行します。既存データは変更せず、室管理テーブルの書き込み権限を共通認証で検証します。
+- `supabase/common-auth.sql` の適用後に `supabase/entry-registrants.sql` を実行します。アプリから新規登録したときはサーバーで検証したログインユーザーを非公開テーブルに保存し、編集や同じ行の上書きでは最初の登録者を維持します。既存行の登録者は作業者IDで補い、元の行や更新日時は変更しません。作業者は必須で、共通のAdministratorアカウント (`admin`) は新規に指定できません。既存の作業者はそのまま表示します。
 
 `tests/common-auth.cjs` はPlaywrightとChromeで共通メニューからのログイン、登録者、権限、期限切れ、ログアウトを検証します。通信とデータ書き込みはすべてテスト用に置き換えます。共通メニューのソースは隣接する `garlic-liff-scanner-repo`、または環境変数 `COMMON_MENU_REPO` で指定します。
 
 環境変数 `USE_PUBLISHED_SOURCE=1` を指定すると、画面のソースはGitHub Pagesの公開版を使います。この場合もSupabase通信と書き込みはテスト用に置き換えます。
 
 `tests/common-auth-rollback.sql` は適用後のSQL Editor用の権限テストです。既存レコードを使った試験変更は最後にすべてロールバックします。
+
+`tests/worker-assignment-db.cjs` はPGliteで作業者の権限、登録者の初期補完・自動保存・編集時の保持を検証します。
 
 ## データ構造の考え方
 

@@ -10,6 +10,7 @@ const menuUrl = 'https://eight-corp.github.io/garlic-liff-scanner/menu.html';
 const token = 'a'.repeat(64);
 const workerName = '\u30c6\u30b9\u30c8\u4f5c\u696d\u8005';
 const selectedWorker = { workerId: 'delegate', workerName: '選択作業者' };
+const administrator = { workerId: 'admin', workerName: 'Administrator' };
 const artifacts = process.env.QA_ARTIFACTS;
 
 async function scenario(browser, options = {}) {
@@ -18,7 +19,7 @@ async function scenario(browser, options = {}) {
     role: options.role ?? 'admin', loggedIn: options.loggedIn ?? true,
     reads: [], readQueries: [], writes: [], logins: 0, logouts: 0, errors: [],
     db: {
-      workers: [{ worker_id: 'other', worker_name: 'Other', active: true, note: 'PIN:111111' }, { worker_id: 'tester', worker_name: workerName, active: false, note: 'PIN:999999' }, { worker_id: selectedWorker.workerId, worker_name: selectedWorker.workerName, active: true }],
+      workers: [{ worker_id: 'other', worker_name: 'Other', active: true, note: 'PIN:111111' }, { worker_id: 'tester', worker_name: workerName, active: false, note: 'PIN:999999' }, { worker_id: selectedWorker.workerId, worker_name: selectedWorker.workerName, active: true }, { worker_id: administrator.workerId, worker_name: administrator.workerName, active: true }],
       black_garlic_rooms: [{ id: 'room', room_name: '\u516d\u6238\u2460', active: true }],
       black_garlic_types: [{ id: 'type', type_name: '\u30a8\u30a4\u30c8', active: true }],
       black_garlic_storage_types: [{ id: 'storage', type_name: '\u30a8\u30a4\u30c8R7', active: true }],
@@ -65,7 +66,7 @@ async function scenario(browser, options = {}) {
     if (resource.startsWith('rpc/')) {
       const name = resource.slice(4);
       assert.equal(request.method(), 'POST');
-      if (name === 'business_login_users') return reply(route, request.postDataJSON().p_app_id === 'black_garlic' ? [{ workerId: 'tester', workerName }, selectedWorker] : []);
+      if (name === 'business_login_users') return reply(route, request.postDataJSON().p_app_id === 'black_garlic' ? [{ workerId: 'tester', workerName }, selectedWorker, administrator] : []);
       if (name === 'business_login') {
         assert.deepEqual(request.postDataJSON(), { p_worker_id: 'tester', p_pin: '012345', p_app_id: 'black_garlic' });
         backend.loggedIn = true; backend.logins++;
@@ -358,6 +359,7 @@ async function run() {
     const beforeRequiredWorker = backend.writes.length;
     await app.locator('#mainSubmitBtn').click();
     await app.locator('#toast').filter({ hasText: '作業者を選択してください' }).waitFor();
+    assert.equal(await app.evaluate(() => document.activeElement.id), 'mainWorker');
     assert.equal(backend.writes.length, beforeRequiredWorker);
     await app.locator('#mainWorker').selectOption(selectedWorker.workerId);
     await app.locator('#mainSubmitBtn').click();
@@ -372,7 +374,13 @@ async function run() {
     await app.locator('#storageDate').fill('2026-09-12');
     await app.locator('#storageColumns').fill('26');
     await app.locator('#storagePieces').fill('8');
+    assert.deepEqual(await app.locator('#storageWorker option').evaluateAll(options => options.map(option => option.value)), ['', 'tester', selectedWorker.workerId]);
     assert.equal(await app.locator('#storageWorker').inputValue(), '');
+    const beforeRequiredStorageWorker = backend.writes.length;
+    await app.locator('#storageForm button[type="submit"]').click();
+    assert.equal(await app.locator('#storageWorker').evaluate(worker => worker.validity.valueMissing), true);
+    assert.equal(await app.evaluate(() => document.activeElement.id), 'storageWorker');
+    assert.equal(backend.writes.length, beforeRequiredStorageWorker);
     await app.locator('#storageWorker').selectOption(selectedWorker.workerId);
     await app.locator('#storageForm button[type="submit"]').click();
     await app.waitForFunction(() => document.querySelector('#storageStatus').textContent === '\u4fdd\u5b58\u6e08\u307f');
@@ -407,6 +415,25 @@ async function run() {
       assert.match(await old.innerText(), /Other/);
     }
     results.selectedWorkersAreIndependentFromLoginAndHistoricalWorkersArePreserved = true;
+
+    const historicalAdmin = await scenario(browser);
+    for (const table of ['black_garlic_entries', 'black_garlic_storage_entries']) historicalAdmin.backend.db[table][0].worker_id = administrator.workerId;
+    await historicalAdmin.page.goto(appUrl);
+    await unlocked(historicalAdmin.page);
+    for (const prefix of ['main', 'storage']) {
+      await historicalAdmin.page.locator('[data-tab="' + prefix + '"]').click();
+      await historicalAdmin.page.locator('#' + prefix + 'HistoryDate').fill('2026-09-11');
+      await historicalAdmin.page.locator('[data-' + prefix + '-id="old-' + prefix + '"] td').first().click();
+      const worker = historicalAdmin.page.locator('#' + prefix + 'Worker');
+      assert.equal(await worker.inputValue(), administrator.workerId);
+      assert.equal(await worker.locator('option:checked').evaluate(option => option.disabled), true);
+      await historicalAdmin.page.locator('#' + prefix + 'Form button[type="submit"]').click();
+      await historicalAdmin.page.locator('#' + prefix + 'Status').filter({ hasText: '保存済み' }).waitFor();
+      const resource = prefix === 'main' ? 'black_garlic_entries' : 'black_garlic_storage_entries';
+      assert.equal(historicalAdmin.backend.writes.find(write => write.resource === resource && write.payload?.worker_id)?.payload.worker_id, administrator.workerId);
+    }
+    results.blankWorkersAreRequiredAndAdministratorIsOnlyRetainedInHistoricalEntries = true;
+    await historicalAdmin.context.close();
     await app.evaluate(() => BusinessAuth.authorizedFetch('https://example.invalid/no-session-leak'));
     await app.locator('[data-tab="master"]').click();
     backend.role = 'operator';
