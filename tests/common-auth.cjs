@@ -835,13 +835,13 @@ async function run() {
       await test.context.close();
     }
 
-    for (const role of ['operator', 'viewer']) {
-      const test = await scenario(browser, { role, menuPermissions: { rice_shipping: role } });
+    for (const role of ['operator', 'viewer', '']) {
+      const test = await scenario(browser, { menuPermissions: { rice_shipping: 'operator', purchase_statements: role } });
       await test.page.goto(menuUrl);
       await test.page.locator('#menuPanel').waitFor({ state: 'visible' });
-      assert.equal(await test.page.locator('.card.statement').isVisible(), role === 'operator');
-      if (role === 'operator') assert.match(await test.page.locator('.card.statement').getAttribute('href'), /view=statement-reader/);
-      results['purchaseStatementMenuFor' + role] = true;
+      assert.equal(await test.page.locator('.card.statement').isVisible(), Boolean(role));
+      if (role) assert.match(await test.page.locator('.card.statement').getAttribute('href'), /app=statements/);
+      results['purchaseStatementMenuFor' + (role || 'noPermission')] = true;
       await test.context.close();
     }
 
@@ -867,6 +867,7 @@ async function run() {
     const revoked = await scenario(browser);
     await revoked.page.goto(appUrl); await unlocked(revoked.page);
     await revoked.page.locator('#mainIn').fill('5');
+    await revoked.page.locator('#mainWorker').selectOption(selectedWorker.workerId);
     revoked.backend.loggedIn = false;
     await revoked.page.locator('#mainSubmitBtn').click();
     await revoked.page.waitForURL(url => url.pathname.endsWith('/menu.html'));
