@@ -288,6 +288,8 @@
   }
 
   async function logout() {
+    if (!window.confirm("ログアウトしますか？")) return;
+    $("logoutBtn").disabled = true;
     document.body.classList.add("login-locked");
     state.session = null;
     try {

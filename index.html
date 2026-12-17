@@ -10,6 +10,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://eight-corp.github.io/garlic-liff-scanner/shared/business-auth.js?v=20260912-black-garlic-menu"></script>
   <script src="./config.js"></script>
+  <link rel="stylesheet" href="https://eight-corp.github.io/garlic-liff-scanner/shared/business-header.css?v=1">
 </head>
 <body class="login-locked">
   <section id="loginPanel" class="login-screen">
@@ -25,9 +26,11 @@
       <h1>黒にんにく管理</h1>
       <div class="worker-bar">
         <div class="current-worker"><strong id="currentWorker"></strong><span id="currentRole"></span></div>
-        <button id="menuBtn" type="button" class="secondary header-btn" title="メニューに戻る"><i data-lucide="house"></i><span>メニュー</span></button>
         <button id="reloadBtn" type="button" class="secondary header-btn" title="更新"><i data-lucide="refresh-cw"></i><span>更新</span></button>
-        <button id="logoutBtn" type="button" class="secondary header-btn" title="ログアウト"><i data-lucide="log-out"></i><span>ログアウト</span></button>
+        <div class="business-header-actions">
+          <button id="menuBtn" type="button" class="business-header-action" title="業務メニューへ戻る" aria-label="業務メニューへ戻る"><i data-lucide="house"></i><span>メニュー</span></button>
+          <button id="logoutBtn" type="button" class="business-header-action" title="ログアウト" aria-label="ログアウト"><i data-lucide="log-out"></i><span>ログアウト</span></button>
+        </div>
       </div>
     </div>
   </header>
@@ -268,6 +271,6 @@
 
   <dialog id="graphFullscreenDialog" class="graph-fullscreen-dialog" aria-label="入出庫・在庫グラフの全画面表示"></dialog>
   <div id="toast" class="toast hidden"></div>
-  <script src="./app.js?v=common-session-worker-options"></script>
+  <script src="./app.js?v=business-header"></script>
 </body>
 </html>

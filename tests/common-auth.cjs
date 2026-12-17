@@ -40,7 +40,7 @@ async function scenario(browser, options = {}) {
   const files = new Map([
     ['/black-garlic-manager/', path.join(root, 'index.html')],
     ...['index.html', 'styles.css', 'app.js', 'config.js'].map(file => ['/black-garlic-manager/' + file, path.join(root, file)]),
-    ...['menu.html', 'menu.js', 'shared/business-auth.js', 'shared/business-config.js', 'shared/business-login-mfa.js'].map(file => ['/garlic-liff-scanner/' + file, path.join(commonRoot, file)])
+    ...['menu.html', 'menu.js', 'shared/business-auth.js', 'shared/business-config.js', 'shared/business-login-mfa.js', 'shared/business-header.css'].map(file => ['/garlic-liff-scanner/' + file, path.join(commonRoot, file)])
   ]);
   await context.route('https://eight-corp.github.io/**', route => {
     const pathname = new URL(route.request().url()).pathname;
@@ -124,7 +124,7 @@ async function scenario(browser, options = {}) {
   });
   context.on('page', page => {
     page.on('pageerror', error => backend.errors.push(error.message));
-    page.on('dialog', dialog => dialog.dismiss());
+    page.on('dialog', dialog => dialog.message() === 'ログアウトしますか？' ? dialog.accept() : dialog.dismiss());
   });
   const page = await context.newPage();
   await page.clock.setSystemTime(new Date('2026-09-12T03:00:00Z'));
