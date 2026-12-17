@@ -55,7 +55,7 @@
   function emptyData() {
     return {
       workers: [],
-      loginWorkers: [],
+      activeWorkers: [],
       rooms: [],
       types: [],
       storageTypes: [],
@@ -313,7 +313,7 @@
   async function loadAll() {
     const [
       workers,
-      loginWorkers,
+      activeWorkers,
       rooms,
       types,
       storageTypes,
@@ -325,7 +325,7 @@
       settingsRows
     ] = await Promise.all([
       selectAll(TABLES.workers, query => query.order("display_order").order("worker_id")),
-      can("operator") ? window.BusinessAuth.users(APP_ID) : [],
+      can("operator") ? window.BusinessAuth.rpc("black_garlic_active_workers") : [],
       selectAll(TABLES.rooms, query => query.order("display_order").order("room_name")),
       selectAll(TABLES.types, query => query.order("display_order").order("type_name")),
       selectAll(TABLES.storageTypes, query => query.order("display_order").order("type_name")),
@@ -339,7 +339,7 @@
 
     state.data = {
       workers,
-      loginWorkers,
+      activeWorkers,
       rooms,
       types,
       storageTypes,
@@ -411,7 +411,7 @@
   function fillWorkerSelect(id, storedWorker, selected = $(id).value) {
     const candidates = [
       { workerId: "", workerName: "選択してください" },
-      ...state.data.loginWorkers.filter(row => row.workerId !== "admin")
+      ...state.data.activeWorkers.filter(row => row.workerId !== "admin")
     ];
     if (storedWorker && !candidates.some(row => row.workerId === storedWorker)) {
       candidates.push({ workerId: storedWorker, workerName: workerName(storedWorker) + "（登録済み）" });

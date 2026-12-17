@@ -40,7 +40,7 @@ async function scenario(browser, options = {}) {
   const files = new Map([
     ['/black-garlic-manager/', path.join(root, 'index.html')],
     ...['index.html', 'styles.css', 'app.js', 'config.js'].map(file => ['/black-garlic-manager/' + file, path.join(root, file)]),
-    ...['menu.html', 'menu.js', 'shared/business-auth.js', 'shared/business-config.js'].map(file => ['/garlic-liff-scanner/' + file, path.join(commonRoot, file)])
+    ...['menu.html', 'menu.js', 'shared/business-auth.js', 'shared/business-config.js', 'shared/business-login-mfa.js'].map(file => ['/garlic-liff-scanner/' + file, path.join(commonRoot, file)])
   ]);
   await context.route('https://eight-corp.github.io/**', route => {
     const pathname = new URL(route.request().url()).pathname;
@@ -66,7 +66,12 @@ async function scenario(browser, options = {}) {
     if (resource.startsWith('rpc/')) {
       const name = resource.slice(4);
       assert.equal(request.method(), 'POST');
-      if (name === 'business_login_users') return reply(route, request.postDataJSON().p_app_id === 'black_garlic' ? [{ workerId: 'tester', workerName }, selectedWorker, administrator] : []);
+      if (name === 'black_garlic_active_workers') {
+        assert.ok(valid && ['admin','operator'].includes(backend.role));
+        return reply(route, [{ workerId: 'tester', workerName }, selectedWorker, administrator]);
+      }
+      if (name === 'business_login_users') return reply(route, !backend.loggedIn && request.postDataJSON().p_app_id === 'black_garlic' ? [{workerId:'tester',workerName}] : []);
+      if (name === 'business_mfa_status') return reply(route, {modern:true,ready:true});
       if (name === 'business_login') {
         assert.deepEqual(request.postDataJSON(), { p_worker_id: 'tester', p_pin: '012345', p_app_id: 'black_garlic' });
         backend.loggedIn = true; backend.logins++;
@@ -131,13 +136,11 @@ async function openActualGraph(page) {
   await page.locator('[data-tab="summary"]').click();
   await page.locator('[data-summary-view="graph"]').click();
 }
-async function openFromMenu(page, context) {
-  const popup = context.waitForEvent('page');
+async function openFromMenu(page) {
   await page.locator('[data-app="black_garlic"]').click();
-  const app = await popup;
-  await unlocked(app);
-  assert.ok(app.url().startsWith(appUrl));
-  return app;
+  await unlocked(page);
+  assert.ok(page.url().startsWith(appUrl));
+  return page;
 }
 
 async function chooseSummaryMetric(page, metric) {
@@ -193,7 +196,7 @@ async function run() {
       assert.ok(await menu.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       if (artifacts) await menu.screenshot({ path: path.join(artifacts, 'menu-black-garlic-github-' + width + '.png'), fullPage: true });
     }
-    let app = await openFromMenu(menu, context);
+    let app = await openFromMenu(menu);
     assert.equal(backend.logins, 1);
     assert.equal(await app.locator('#currentWorker').textContent(), workerName);
     assert.equal(await app.locator('#workerSelect,#loginBtn,#loginPin,#setupPanel').count(), 0);

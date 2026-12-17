@@ -6,12 +6,15 @@ const source = fs.readFileSync(path.join(__dirname, '../supabase/common-auth.sql
 const registrantMigration = fs.readFileSync(path.join(__dirname, '../supabase/entry-registrants.sql'), 'utf8');
 const guard = source.match(/create or replace function business_private\.black_garlic_write_guard\(\)[\s\S]*?revoke all on function business_private\.black_garlic_write_guard\(\) from public, anon, authenticated;/)?.[0];
 assert.ok(guard, 'Could not find the write guard in common-auth.sql');
+const activeWorkers=source.match(/create or replace function public\.black_garlic_active_workers\(\)[\s\S]*?grant execute on function public\.black_garlic_active_workers\(\) to anon,authenticated;/)?.[0];
+assert.ok(activeWorkers, 'Could not find the active workers function');
 const deployment = `begin;
 set local lock_timeout = '5s';
+${activeWorkers}
 ${guard}
 commit;
 select 'Worker assignment enabled' as result,
-  position('business_login_users' in pg_get_functiondef('business_private.black_garlic_write_guard()'::regprocedure)) > 0 as installed;`;
+  position('black_garlic_active_workers' in pg_get_functiondef('business_private.black_garlic_write_guard()'::regprocedure)) > 0 as installed;`;
 
 if (process.argv[2]) {
   fs.writeFileSync(process.argv[2], deployment);
@@ -29,8 +32,12 @@ if (process.argv[2]) {
     try {
       await db.exec(`
         create role anon; create role authenticated; create schema business_private;
-        create table public.workers(worker_id text primary key);
-        insert into public.workers values ('historic'), ('delegate'), ('actor'), ('admin'), (''), (E' \t');
+        create table public.workers(worker_id text primary key, worker_name text, display_order integer);
+        insert into public.workers(worker_id, worker_name, display_order) values ('historic','Historic',1), ('delegate','Delegate',2), ('actor','Actor',3), ('admin','Admin',4), ('','',5), (E' \\t','',6);
+        create table business_private.users(worker_id text primary key, enabled boolean);
+        create table business_private.permissions(worker_id text, app_id text);
+        insert into business_private.users values ('historic',false),('delegate',true),('actor',true),('admin',true);
+        insert into business_private.permissions values ('historic','black_garlic'),('delegate','black_garlic'),('actor','black_garlic'),('admin','black_garlic');
         create table public.black_garlic_entries(id uuid primary key, worker_id text not null references public.workers, note text, inventory_qty int);
         create table public.black_garlic_storage_entries(id uuid primary key, worker_id text not null references public.workers, note text);
         create table public.black_garlic_rooms(id int primary key, label text);
@@ -43,7 +50,8 @@ if (process.argv[2]) {
             or (minimum='operator' and current_setting('fixture.role',true)='operator'));
         $$;
         create function public.business_login_users(app text) returns jsonb language sql as $$
-          select case when app='black_garlic' then '[{"workerId":"delegate"},{"workerId":"actor"},{"workerId":"admin"}]'::jsonb else '[]' end;
+          -- "actor" switched to the new sign-in and is absent from the PIN candidates.
+          select case when app='black_garlic' then '[{"workerId":"delegate"},{"workerId":"admin"}]'::jsonb else '[]' end;
         $$;
         insert into public.black_garlic_entries values('${historicId}','historic','previous',3);
         insert into public.black_garlic_storage_entries values('${historicId}','historic','previous');
@@ -69,6 +77,10 @@ if (process.argv[2]) {
         return run(tx);
       });
       const denied = { code: '42501' };
+      const candidates = tx => tx.query('select public.black_garlic_active_workers() as data');
+      await assert.rejects(as('viewer', candidates), denied);
+      const { rows } = await as('operator', candidates);
+      assert.deepEqual(rows[0].data.map(worker => worker.workerId), ['delegate','actor','admin']);
       for (const [table, registrants] of entryTables) {
         const assign = (role, worker, actor, jwtRole) => as(role,
           tx => tx.query(`insert into public.${table}(id,worker_id,note) values($1,$2,'new')`, [newId, worker]), actor, jwtRole);
