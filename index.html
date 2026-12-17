@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>黒にんにく管理</title>
-  <link rel="stylesheet" href="./styles.css?v=20261112-weekly-inventory">
+  <link rel="stylesheet" href="./styles.css?v=20261130-entry-worker">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -64,7 +64,8 @@
           <label>在庫<input id="mainInventory" type="number" step="1" min="0" inputmode="decimal" placeholder="自動" title="空欄なら自動計算"></label>
           <label class="main-note-field">備考<textarea id="mainNote" rows="1"></textarea></label>
         </div>
-        <div class="action-row wide">
+        <div class="action-row wide entry-actions">
+          <label class="entry-worker">作業者<select id="mainWorker" required></select></label>
           <button id="mainSubmitBtn" type="submit"><i data-lucide="save"></i><span>登録</span></button>
           <button id="mainClearBtn" type="button" class="secondary"><i data-lucide="eraser"></i><span>入力クリア</span></button>
         </div>
@@ -100,7 +101,8 @@
         <label>16段<input id="storageColumns" type="number" step="1" min="0" inputmode="numeric"></label>
         <label>端数<input id="storagePieces" type="number" step="1" min="0" inputmode="numeric"></label>
         <label>備考<textarea id="storageNote" rows="1"></textarea></label>
-        <div class="action-row wide">
+        <div class="action-row wide entry-actions">
+          <label class="entry-worker">作業者<select id="storageWorker" required></select></label>
           <button type="submit"><i data-lucide="save"></i><span>登録</span></button>
           <button id="storageClearBtn" type="button" class="secondary"><i data-lucide="eraser"></i><span>入力クリア</span></button>
         </div>
@@ -266,6 +268,6 @@
 
   <dialog id="graphFullscreenDialog" class="graph-fullscreen-dialog" aria-label="入出庫・在庫グラフの全画面表示"></dialog>
   <div id="toast" class="toast hidden"></div>
-  <script src="./app.js?v=same-browser-session"></script>
+  <script src="./app.js?v=entry-registrants-same-browser"></script>
 </body>
 </html>

@@ -114,6 +114,7 @@ async function testRoomCapacities(browser, scenario, unlocked) {
     await page.locator('#mainDate').fill('2026-09-12');
     await page.locator('#mainRoom').selectOption('room');
     await page.locator('#mainIn').fill('7');
+    await page.locator('#mainWorker').selectOption('tester');
     await page.locator('#mainSubmitBtn').click();
     await page.waitForFunction(() => !document.querySelector('#mainSubmitBtn').disabled && document.querySelector('#mainIn').value === '');
     let entry = backend.db.black_garlic_entries.find(row => row.entry_date === '2026-09-12');
@@ -122,6 +123,7 @@ async function testRoomCapacities(browser, scenario, unlocked) {
     await page.locator('#mainDate').fill('2026-09-12');
     await page.locator('#mainRoom').selectOption('room');
     await page.locator('#mainInventory').fill('100');
+    await page.locator('#mainWorker').selectOption('tester');
     await page.locator('#mainSubmitBtn').click();
     await page.waitForFunction(() => !document.querySelector('#mainSubmitBtn').disabled && document.querySelector('#mainInventory').value === '');
     entry = backend.db.black_garlic_entries.find(row => row.entry_date === '2026-09-12');
