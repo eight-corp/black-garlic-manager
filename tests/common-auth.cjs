@@ -40,7 +40,7 @@ async function scenario(browser, options = {}) {
   const files = new Map([
     ['/black-garlic-manager/', path.join(root, 'index.html')],
     ...['index.html', 'styles.css', 'app.js', 'config.js'].map(file => ['/black-garlic-manager/' + file, path.join(root, file)]),
-    ...['menu.html', 'menu.js', 'shared/business-auth.js', 'shared/business-config.js', 'shared/business-login-mfa.js', 'shared/business-header.css'].map(file => ['/garlic-liff-scanner/' + file, path.join(commonRoot, file)])
+    ...['menu.html', 'menu.js', 'shared/business-auth.js', 'shared/business-config.js', 'shared/business-login-mfa.js', 'shared/business-header.css', 'orders/icons.svg'].map(file => ['/garlic-liff-scanner/' + file, path.join(commonRoot, file)])
   ]);
   await context.route('https://eight-corp.github.io/**', route => {
     const pathname = new URL(route.request().url()).pathname;
@@ -48,7 +48,7 @@ async function scenario(browser, options = {}) {
     if (options.missingAuth && pathname.endsWith('/business-auth.js')) return route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
     if (process.env.USE_PUBLISHED_SOURCE) return route.continue();
     assert.ok(file, 'Unexpected source request: ' + pathname);
-    const contentType = file.endsWith('.js') ? 'application/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html';
+    const contentType = file.endsWith('.js') ? 'application/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.svg') ? 'image/svg+xml' : 'text/html';
     return route.fulfill({ path: file, contentType });
   });
   await context.route('https://example.invalid/**', route => {
