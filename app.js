@@ -2,7 +2,7 @@
   "use strict";
 
   const APP_ID = "black_garlic";
-  const MENU_URL = "https://eight-corp.github.io/garlic-liff-scanner/menu.html?openExternalBrowser=1";
+  const MENU_URL = "https://eight-corp.github.io/garlic-liff-scanner/menu.html";
 
   const TABLES = {
     rooms: "black_garlic_rooms",
