@@ -83,6 +83,17 @@
   }
 
   function bindEvents() {
+    document.addEventListener("click", event => {
+      const input = event.target;
+      if (!(input instanceof HTMLInputElement) || input.type !== "date" || input.disabled || input.readOnly || event.defaultPrevented) return;
+      if (typeof input.showPicker !== "function") return;
+      try {
+        input.showPicker();
+        event.preventDefault();
+      } catch {
+        // Preserve the browser's native date interaction when explicit picker control is unavailable.
+      }
+    });
     $("menuBtn").addEventListener("click", () => window.location.assign(MENU_URL));
     $("reloadBtn").addEventListener("click", () => refreshAll("更新しました").catch(showError));
     $("logoutBtn").addEventListener("click", logout);
@@ -136,13 +147,6 @@
     ["graphStartDate", "graphEndDate", "storageGraphStartDate", "storageGraphEndDate"].forEach(id => {
       $(id).addEventListener("input", updateCompactGraphDates);
       $(id).addEventListener("change", updateCompactGraphDates);
-      $(id).addEventListener("click", () => {
-        try {
-          $(id).showPicker?.();
-        } catch (error) {
-          // Browsers without picker control retain the native date input.
-        }
-      });
     });
     ["graphType", "graphRoom", "graphInType", "graphOutType", "graphInventoryType"].forEach(id => {
       $(id).addEventListener("change", renderSummaryGraph);
@@ -1473,11 +1477,6 @@
   function handleMasterClick(event) {
     if (!can("admin")) return;
     if (event.target.matches('.type-harvest-date-input input[type="date"]')) {
-      try {
-        event.target.showPicker?.();
-      } catch (error) {
-        // Keep the native picker available when explicit picker control is unsupported.
-      }
       return;
     }
     const button = event.target.closest("[data-master-action]");
